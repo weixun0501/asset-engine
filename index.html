@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>資產管理引擎</title>
+<style>
+:root{--bg:#0f1115;--card:#181b22;--line:#2a2f3a;--txt:#e8eaf0;--sub:#93a0b4;--acc:#4ea1ff;--good:#3ecf8e;--warn:#ffb84d;--bad:#ff6b6b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.55 -apple-system,"Noto Sans TC","PingFang TC",sans-serif;padding:16px;max-width:640px;margin:0 auto}
+h1{font-size:20px;margin:0}
+.sub{color:var(--sub);font-size:13px;margin:2px 0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}
+.card h2{font-size:15px;margin:0 0 12px;color:var(--acc)}
+.row{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.row .lb{flex:0 0 88px;color:var(--sub);font-size:13px}
+input{background:#11141a;border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:9px 10px;font-size:15px;width:100%;font-family:inherit}
+input:focus{outline:none;border-color:var(--acc)}
+.amt{flex:0 0 120px;text-align:right}
+.nm{flex:1}
+button{background:#222733;color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:9px 12px;font-size:14px;cursor:pointer;font-family:inherit}
+button:active{opacity:.7}
+.del{flex:0 0 40px;color:var(--bad);padding:9px 0}
+.add{width:100%;border-style:dashed;color:var(--acc);margin-top:4px}
+.tot{display:flex;justify-content:space-between;font-weight:700;border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+.line{display:flex;justify-content:space-between;margin-bottom:7px;font-size:14px}
+.line span:first-child{color:var(--sub)}
+.big{font-size:26px;font-weight:700;text-align:center;padding:6px 0}
+.bar{height:8px;background:#11141a;border-radius:6px;overflow:hidden;margin:8px 0}
+.bar i{display:block;height:100%;background:var(--good);transition:.3s}
+.seg{display:flex;gap:8px;margin-bottom:12px}
+.seg button{flex:1}
+.seg button.on{background:var(--acc);color:#06101f;border-color:var(--acc);font-weight:700}
+.seg button:disabled{opacity:.35;cursor:not-allowed}
+.hint{font-size:12px;color:var(--sub);margin-top:6px}
+.acts{display:flex;gap:8px;margin-bottom:30px}
+.acts button{flex:1}
+.pri{background:var(--acc);color:#06101f;font-weight:700;border-color:var(--acc)}
+#report{display:none}
+@media print{
+  body>*{display:none!important}
+  #report{display:block!important;color:#000;font-size:12pt}
+  #report h1{font-size:18pt;margin-bottom:2mm}
+  #report table{width:100%;border-collapse:collapse;margin-bottom:6mm}
+  #report th,#report td{border:1px solid #999;padding:5px 8px;text-align:left}
+  #report td:last-child{text-align:right}
+  #report th{background:#eee}
+  #report .t{font-weight:700;background:#f6f6f6}
+}
+</style>
+</head>
+<body>
+
+<h1>資產管理引擎</h1>
+<div class="sub">收入 → 支出 → 餘額 → 分配</div>
+
+<div class="card">
+  <h2>收入</h2>
+  <div class="row"><div class="lb">薪資</div><input class="amt" id="salary" type="number" placeholder="0"></div>
+  <div id="extras"></div>
+  <button class="add" onclick="addRow('extras')">＋ 新增額外收入</button>
+  <div class="tot"><span>總收入</span><span id="tIn">NT$0</span></div>
+</div>
+
+<div class="card">
+  <h2>支出</h2>
+  <div class="row"><div class="lb">食 餐食費</div><input class="amt fx" data-k="food" type="number" placeholder="0"></div>
+  <div class="row"><div class="lb">衣 治裝</div><input class="amt fx" data-k="cloth" type="number" placeholder="0"></div>
+  <div class="row"><div class="lb">住 房租</div><input class="amt fx" data-k="rent" type="number" placeholder="0"></div>
+  <div class="row"><div class="lb">行 油錢</div><input class="amt fx" data-k="fuel" type="number" placeholder="0"></div>
+  <div id="others"></div>
+  <button class="add" onclick="addRow('others')">＋ 新增支出項目</button>
+  <div class="tot"><span>總支出</span><span id="tOut">NT$0</span></div>
+</div>
+
+<div class="card">
+  <h2>餘額</h2>
+  <div class="big" id="bal">NT$0</div>
+  <div class="line"><span>儲蓄率</span><span id="rate">0%</span></div>
+</div>
+
+<div class="card">
+  <h2>餘額分配</h2>
+
+  <div class="line" style="margin-bottom:4px"><span>緊急預備金目標</span><span></span></div>
+  <div class="seg">
+    <button id="m6" onclick="setM(6)">6 個月</button>
+    <button id="m9" onclick="setM(9)">9 個月</button>
+    <button id="m12" onclick="setM(12)">12 個月</button>
+  </div>
+  <div class="row"><div class="lb">自訂目標</div><input class="amt" id="tgtManual" type="number" placeholder="留空=自動"></div>
+  <div class="row"><div class="lb">已存金額</div><input class="amt" id="emCur" type="number" placeholder="0"></div>
+  <div class="line"><span>目標金額</span><span id="emTgt">NT$0</span></div>
+  <div class="bar"><i id="emBar" style="width:0%"></i></div>
+  <div class="line"><span>尚缺</span><span id="emGap">NT$0</span></div>
+  <div class="hint" id="emEta"></div>
+
+  <div style="border-top:1px solid var(--line);margin:14px 0 12px"></div>
+
+  <div class="row"><div class="lb">預備金 %</div><input class="amt" id="pEm" type="number" value="50"></div>
+  <div class="row"><div class="lb">無負擔 %</div><input class="amt" id="pFree" type="number" value="20"></div>
+  <div class="line"><span>投資資金 %（自動）</span><span id="pInv">30%</span></div>
+
+  <div style="border-top:1px solid var(--line);margin:12px 0 10px"></div>
+  <div class="line"><span>緊急預備金</span><span id="aEm" style="color:var(--warn)">NT$0</span></div>
+  <div class="line"><span>無負擔花費</span><span id="aFree" style="color:var(--acc)">NT$0</span></div>
+  <div class="line"><span>投資資金</span><span id="aInv" style="color:var(--good)">NT$0</span></div>
+  <div class="hint" id="note"></div>
+</div>
+
+<div class="acts">
+  <button class="pri" onclick="toPDF()">匯出 PDF</button>
+  <button onclick="if(confirm('清空所有資料？')){localStorage.removeItem('assetEngine');location.reload()}">重置</button>
+</div>
+
+<div id="report"></div>
+
+<script>
+const $=s=>document.querySelector(s), N=n=>'NT$'+Math.round(n).toLocaleString('en-US');
+let S={salary:0,extras:[],fixed:{food:0,cloth:0,rent:0,fuel:0},
+       others:[{name:'其',amount:0}],months:6,tgtManual:0,emCur:0,pEm:50,pFree:20};
+
+try{const v=localStorage.getItem('assetEngine'); if(v)S=Object.assign(S,JSON.parse(v));}catch(e){}
+
+function addRow(key){ S[key].push({name:'',amount:0}); draw(); }
+function delRow(key,i){ S[key].splice(i,1); draw(); }
+function setM(m){ S.months=m; save(); }
+
+function draw(){
+  ['extras','others'].forEach(k=>{
+    $('#'+k).innerHTML = S[k].map((r,i)=>
+      `<div class="row">
+        <input class="nm" placeholder="${k==='extras'?'額外收入項目':'項目名稱'}" value="${r.name.replace(/"/g,'&quot;')}"
+               oninput="S.${k}[${i}].name=this.value;save()">
+        <input class="amt" type="number" placeholder="0" value="${r.amount||''}"
+               oninput="S.${k}[${i}].amount=+this.value||0;save()">
+        <button class="del" onclick="delRow('${k}',${i})">✕</button>
+      </div>`).join('');
+  });
+  $('#salary').value=S.salary||'';
+  $('#tgtManual').value=S.tgtManual||'';
+  $('#emCur').value=S.emCur||'';
+  $('#pEm').value=S.pEm; $('#pFree').value=S.pFree;
+  document.querySelectorAll('.fx').forEach(el=>el.value=S.fixed[el.dataset.k]||'');
+  calc();
+}
+
+function calc(){
+  const inc = S.salary + S.extras.reduce((a,b)=>a+b.amount,0);
+  const exp = Object.values(S.fixed).reduce((a,b)=>a+b,0) + S.others.reduce((a,b)=>a+b.amount,0);
+  const bal = inc - exp;
+
+  $('#tIn').textContent=N(inc); $('#tOut').textContent=N(exp);
+  $('#bal').textContent=N(bal);
+  $('#bal').style.color = bal<0?'var(--bad)':bal===0?'var(--sub)':'var(--good)';
+  $('#rate').textContent = inc>0 ? (bal/inc*100).toFixed(1)+'%' : '0%';
+
+  const manual = S.tgtManual > 0;
+  [6,9,12].forEach(m=>{
+    const b=$('#m'+m);
+    b.className = (!manual && S.months===m) ? 'on' : '';
+    b.disabled = manual;
+  });
+
+  const tgt = manual ? S.tgtManual : exp*S.months;
+  const gap = Math.max(0, tgt - S.emCur);
+  $('#emTgt').textContent = N(tgt) + (manual ? '（自訂）' : `（${S.months} 個月）`);
+  $('#emGap').textContent = gap>0?N(gap):'已達標 ✓';
+  $('#emBar').style.width = (tgt>0?Math.min(100,S.emCur/tgt*100):0)+'%';
+
+  let pInv = 100-S.pEm-S.pFree;
+  $('#pInv').textContent = pInv+'%';
+  $('#pInv').style.color = pInv<0?'var(--bad)':'var(--txt)';
+
+  let em=0,free=0,inv=0,note='';
+  if(bal>0 && pInv>=0){
+    em = Math.min(bal*S.pEm/100, gap);
+    free = bal*S.pFree/100;
+    inv = bal - em - free;
+    if(gap===0) note='緊急預備金已滿額，該部分自動轉入投資資金。';
+    else if(em < bal*S.pEm/100) note='預備金只差臨門一腳，多的部分自動轉入投資資金。';
+  }else if(bal<=0){ note='本月無餘額可分配，請先檢視支出結構。'; }
+  else { note='比例合計超過 100%，請調整。'; }
+
+  $('#aEm').textContent=N(em); $('#aFree').textContent=N(free); $('#aInv').textContent=N(inv);
+  $('#emEta').textContent = gap>0 ? (em>0 ? `以每月 ${N(em)} 計算，約 ${Math.ceil(gap/em)} 個月補滿。` : '目前無金額投入預備金。') : '';
+  $('#note').textContent = note;
+
+  return {inc,exp,bal,tgt,gap,em,free,inv,manual};
+}
+
+function save(){
+  S.salary = +$('#salary').value||0;
+  S.tgtManual = +$('#tgtManual').value||0;
+  S.emCur = +$('#emCur').value||0;
+  S.pEm = +$('#pEm').value||0;
+  S.pFree = +$('#pFree').value||0;
+  document.querySelectorAll('.fx').forEach(el=>S.fixed[el.dataset.k]=+el.value||0);
+  try{localStorage.setItem('assetEngine',JSON.stringify(S));}catch(e){}
+  calc();
+}
+document.addEventListener('input',save);
+
+function toPDF(){
+  const d=calc(), today=new Date().toLocaleDateString('zh-TW');
+  const tr=(a,b,c='')=>`<tr class="${c}"><td>${a||'—'}</td><td>${b}</td></tr>`;
+  const tgtLabel = d.manual ? '自訂目標' : `目標 ${S.months} 個月`;
+  $('#report').innerHTML=`
+    <h1>個人資產管理報表</h1>
+    <p>製表日期：${today}</p>
+    <table><tr><th colspan="2">收入</th></tr>
+      ${tr('薪資',N(S.salary))}
+      ${S.extras.map(r=>tr(r.name,N(r.amount))).join('')}
+      ${tr('總收入',N(d.inc),'t')}</table>
+    <table><tr><th colspan="2">支出</th></tr>
+      ${tr('食 餐食費',N(S.fixed.food))}${tr('衣 治裝',N(S.fixed.cloth))}
+      ${tr('住 房租',N(S.fixed.rent))}${tr('行 油錢',N(S.fixed.fuel))}
+      ${S.others.map(r=>tr(r.name,N(r.amount))).join('')}
+      ${tr('總支出',N(d.exp),'t')}</table>
+    <table><tr><th colspan="2">餘額分配</th></tr>
+      ${tr('餘額',N(d.bal),'t')}
+      ${tr(`緊急預備金（${tgtLabel} ${N(d.tgt)}，已存 ${N(S.emCur)}，尚缺 ${N(d.gap)}）`,N(d.em))}
+      ${tr('無負擔花費',N(d.free))}
+      ${tr('投資資金',N(d.inv))}</table>`;
+  window.print();
+}
+
+draw();
+</script>
+</body>
+</html>
