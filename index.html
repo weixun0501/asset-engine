@@ -14,8 +14,8 @@ h1{font-size:20px;margin:0}
 .card h2{font-size:15px;margin:0 0 12px;color:var(--acc)}
 .row{display:flex;gap:8px;align-items:center;margin-bottom:8px}
 .row .lb{flex:0 0 88px;color:var(--sub);font-size:13px}
-input{background:#11141a;border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:9px 10px;font-size:15px;width:100%;font-family:inherit}
-input:focus{outline:none;border-color:var(--acc)}
+input,select{background:#11141a;border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:9px 10px;font-size:15px;width:100%;font-family:inherit}
+input:focus,select:focus{outline:none;border-color:var(--acc)}
 .amt{flex:0 0 120px;text-align:right}
 .nm{flex:1}
 button{background:#222733;color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:9px 12px;font-size:14px;cursor:pointer;font-family:inherit}
@@ -36,6 +36,26 @@ button:active{opacity:.7}
 .acts{display:flex;gap:8px;margin-bottom:30px}
 .acts button{flex:1}
 .pri{background:var(--acc);color:#06101f;font-weight:700;border-color:var(--acc)}
+table.g{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}
+table.g th,table.g td{padding:7px 3px;border-bottom:1px solid var(--line);text-align:right}
+table.g th:first-child,table.g td:first-child{text-align:left}
+table.g th{color:var(--sub);font-weight:400;font-size:12px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.chip{font-size:12px;padding:6px 10px;border-radius:20px;border:1px solid var(--line);background:#11141a;color:var(--sub);cursor:pointer}
+.chip.on{background:var(--acc);color:#06101f;border-color:var(--acc);font-weight:700}
+.pf{border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:8px}
+.pf.best{border-color:var(--good);background:#16241d}
+.pf .t{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;gap:8px}
+.pf .t b{font-size:13px;line-height:1.4}
+.pf .d{font-size:12px;color:var(--sub);line-height:1.6}
+.pf button{padding:5px 9px;font-size:12px;white-space:nowrap}
+.tag{font-size:11px;color:var(--good);border:1px solid var(--good);border-radius:5px;padding:1px 5px;margin-left:6px}
+details{margin-top:10px}
+summary{font-size:13px;color:var(--acc);cursor:pointer;padding:6px 0}
+.rt{display:flex;gap:6px;align-items:center;margin-bottom:6px;font-size:13px}
+.rt .n{flex:1;line-height:1.35}
+.rt .n i{color:var(--sub);font-style:normal;font-size:11px}
+.rt input{flex:0 0 66px;text-align:right;padding:6px 7px;font-size:13px}
 #report{display:none}
 @media print{
   body>*{display:none!important}
@@ -52,7 +72,7 @@ button:active{opacity:.7}
 <body>
 
 <h1>資產管理引擎</h1>
-<div class="sub">收入 → 支出 → 餘額 → 分配</div>
+<div class="sub">收入 → 支出 → 餘額 → 分配 → 年金試算</div>
 
 <div class="card">
   <h2>收入</h2>
@@ -81,7 +101,6 @@ button:active{opacity:.7}
 
 <div class="card">
   <h2>餘額分配</h2>
-
   <div class="line" style="margin-bottom:4px"><span>緊急預備金目標</span><span></span></div>
   <div class="seg">
     <button id="m6" onclick="setM(6)">6 個月</button>
@@ -96,7 +115,6 @@ button:active{opacity:.7}
   <div class="hint" id="emEta"></div>
 
   <div style="border-top:1px solid var(--line);margin:14px 0 12px"></div>
-
   <div class="row"><div class="lb">預備金 %</div><input class="amt" id="pEm" type="number" value="50"></div>
   <div class="row"><div class="lb">無負擔 %</div><input class="amt" id="pFree" type="number" value="20"></div>
   <div class="line"><span>投資資金 %（自動）</span><span id="pInv">30%</span></div>
@@ -108,6 +126,56 @@ button:active{opacity:.7}
   <div class="hint" id="note"></div>
 </div>
 
+<div class="card">
+  <h2>年金試算</h2>
+  <div class="row"><div class="lb">目標總金額</div><input class="amt an" data-k="goal" type="number" placeholder="0"></div>
+  <div class="row"><div class="lb">已有本金</div><input class="amt an" data-k="pv" type="number" placeholder="0"></div>
+  <div class="row"><div class="lb">年化報酬%</div><input class="amt an" data-k="rate" type="number" step="0.1"></div>
+  <div class="row"><div class="lb">月存下限</div><input class="amt an" data-k="min" type="number"></div>
+  <div class="row"><div class="lb">月存上限</div><input class="amt an" data-k="max" type="number"></div>
+  <div class="row"><div class="lb">級距</div><input class="amt an" data-k="step" type="number"></div>
+  <button class="add" onclick="useBal()">↧ 用「投資資金」當月存上限</button>
+  <div id="grid"></div>
+  <div class="hint">複利以月計息（年化開 12 次方根），每月月底投入。未計入通膨、手續費與稅。</div>
+</div>
+
+<div class="card">
+  <h2>ETF 組合比較</h2>
+  <div class="row"><div class="lb">期望年限</div><input class="amt an" data-k="years" type="number"></div>
+  <div class="row"><div class="lb">比較月存</div><input class="amt an" data-k="pmt" type="number"></div>
+
+  <div class="line" style="margin:12px 0 6px"><span>市場範圍</span><span></span></div>
+  <div class="seg">
+    <button id="rtw" onclick="setReg('tw')">台灣</button>
+    <button id="rgl" onclick="setReg('gl')">全球</button>
+    <button id="rall" onclick="setReg('all')">全部比較</button>
+  </div>
+
+  <div class="line" style="margin-bottom:6px"><span>納入類別（可複選）</span><span></span></div>
+  <div class="chips" id="cats"></div>
+  <div class="hint" id="uni" style="margin-bottom:10px"></div>
+
+  <div id="pflist"></div>
+  <div class="hint" id="rec"></div>
+
+  <details>
+    <summary>▸ ETF 宇宙與參數（年化 % / 年化波動 %，可自行修改）</summary>
+    <div id="rates"></div>
+    <div style="border-top:1px solid var(--line);margin:10px 0"></div>
+    <div class="row"><input class="nm" id="cId" placeholder="代號"><input class="nm" id="cNm" placeholder="名稱"></div>
+    <div class="row">
+      <select id="cCat"></select>
+      <select id="cReg"><option value="tw">台灣</option><option value="gl">海外</option></select>
+    </div>
+    <div class="row">
+      <input class="amt" id="cR" type="number" step="0.1" placeholder="年化%">
+      <input class="amt" id="cV" type="number" step="0.1" placeholder="波動%">
+      <button onclick="addETF()">新增</button>
+    </div>
+    <div class="hint">以上皆為長期歷史概略值，非即時報價，也不代表未來報酬。波動為各檔獨立估計，組合波動以加權計算、忽略相關性，實際會低於此值。</div>
+  </details>
+</div>
+
 <div class="acts">
   <button class="pri" onclick="toPDF()">匯出 PDF</button>
   <button onclick="if(confirm('清空所有資料？')){localStorage.removeItem('assetEngine');location.reload()}">重置</button>
@@ -117,14 +185,111 @@ button:active{opacity:.7}
 
 <script>
 const $=s=>document.querySelector(s), N=n=>'NT$'+Math.round(n).toLocaleString('en-US');
+
+const CATS={
+  mkt :{n:'市值型',   role:'core'},
+  div :{n:'高股息',   role:'sat'},
+  ind :{n:'產業主題', role:'sat'},
+  ovs :{n:'海外大盤', role:'core'},
+  em  :{n:'新興市場', role:'sat'},
+  reit:{n:'REITs',    role:'sat'},
+  gold:{n:'商品黃金', role:'sat'},
+  gov :{n:'公債',     role:'def'},
+  corp:{n:'公司債',   role:'def'},
+  emb :{n:'新興債',   role:'def'}
+};
+
+const BASE=[
+ {id:'0050',  nm:'元大台灣50',        cat:'mkt', reg:'tw', r:9.5, v:20},
+ {id:'006208',nm:'富邦台50',          cat:'mkt', reg:'tw', r:9.5, v:20},
+ {id:'00692', nm:'富邦公司治理',      cat:'mkt', reg:'tw', r:9.0, v:20},
+ {id:'00850', nm:'元大臺灣ESG永續',   cat:'mkt', reg:'tw', r:9.0, v:20},
+ {id:'0056',  nm:'元大高股息',        cat:'div', reg:'tw', r:7.5, v:17},
+ {id:'00878', nm:'國泰永續高股息',    cat:'div', reg:'tw', r:7.0, v:15},
+ {id:'00713', nm:'元大高息低波',      cat:'div', reg:'tw', r:8.0, v:14},
+ {id:'00919', nm:'群益台灣精選高息',  cat:'div', reg:'tw', r:8.0, v:18},
+ {id:'00929', nm:'復華台灣科技優息',  cat:'div', reg:'tw', r:8.0, v:20},
+ {id:'00881', nm:'國泰台灣5G+',       cat:'ind', reg:'tw', r:9.0, v:25},
+ {id:'00891', nm:'中信關鍵半導體',    cat:'ind', reg:'tw', r:10.0,v:29},
+ {id:'00892', nm:'富邦台灣半導體',    cat:'ind', reg:'tw', r:10.0,v:29},
+ {id:'00646', nm:'元大S&P500',        cat:'ovs', reg:'gl', r:10.0,v:16},
+ {id:'00858', nm:'永豐美國500大',     cat:'ovs', reg:'gl', r:10.0,v:16},
+ {id:'00662', nm:'富邦NASDAQ',        cat:'ovs', reg:'gl', r:12.5,v:22},
+ {id:'00757', nm:'統一FANG+',         cat:'ind', reg:'gl', r:14.0,v:30},
+ {id:'00830', nm:'國泰費城半導體',    cat:'ind', reg:'gl', r:13.0,v:33},
+ {id:'00885', nm:'富邦越南',          cat:'em',  reg:'gl', r:7.0, v:26},
+ {id:'00887', nm:'永豐中國科技50',    cat:'em',  reg:'gl', r:5.0, v:30},
+ {id:'00712', nm:'復華富時不動產',    cat:'reit',reg:'gl', r:5.0, v:19},
+ {id:'00714', nm:'群益道瓊美國地產',  cat:'reit',reg:'gl', r:6.0, v:19},
+ {id:'00635U',nm:'元大S&P黃金',       cat:'gold',reg:'gl', r:6.0, v:15},
+ {id:'00679B',nm:'元大美債20年',      cat:'gov', reg:'gl', r:2.5, v:15},
+ {id:'00687B',nm:'國泰20年美債',      cat:'gov', reg:'gl', r:2.5, v:15},
+ {id:'00694B',nm:'富邦美債7-10年',    cat:'gov', reg:'gl', r:2.5, v:7},
+ {id:'00719B',nm:'元大美債1-3年',     cat:'gov', reg:'gl', r:2.0, v:2},
+ {id:'00772B',nm:'中信高評級公司債',  cat:'corp',reg:'gl', r:3.5, v:8},
+ {id:'00937B',nm:'群益ESG投等債',     cat:'corp',reg:'gl', r:3.5, v:8},
+ {id:'00711B',nm:'復華新興市場債',    cat:'emb', reg:'gl', r:4.5, v:10}
+];
+
+let ETF=[];
+const E=id=>ETF.find(x=>x.id===id);
+
 let S={salary:0,extras:[],fixed:{food:0,cloth:0,rent:0,fuel:0},
-       others:[{name:'其',amount:0}],months:6,tgtManual:0,emCur:0,pEm:50,pFree:20};
+       others:[{name:'其',amount:0}],months:6,tgtManual:0,emCur:0,pEm:50,pFree:20,
+       an:{goal:0,pv:0,rate:8,min:10000,max:50000,step:5000,years:10,pmt:20000,
+           reg:'all',rates:{},vols:{},custom:[],cats:null}};
 
 try{const v=localStorage.getItem('assetEngine'); if(v)S=Object.assign(S,JSON.parse(v));}catch(e){}
+S.an=Object.assign({goal:0,pv:0,rate:8,min:10000,max:50000,step:5000,years:10,pmt:20000,
+                    reg:'all',rates:{},vols:{},custom:[],cats:null},S.an||{});
+if(!S.an.cats){ S.an.cats={}; Object.keys(CATS).forEach(k=>S.an.cats[k]=true); }
+
+function rebuild(){
+  ETF = BASE.concat(S.an.custom||[]).map(e=>Object.assign({},e,{
+    r: S.an.rates[e.id]!=null ? +S.an.rates[e.id] : e.r,
+    v: S.an.vols[e.id] !=null ? +S.an.vols[e.id]  : e.v,
+    role: CATS[e.cat].role
+  }));
+}
 
 function addRow(key){ S[key].push({name:'',amount:0}); draw(); }
 function delRow(key,i){ S[key].splice(i,1); draw(); }
 function setM(m){ S.months=m; save(); }
+function setReg(r){ S.an.reg=r; save(); }
+function togCat(c){ S.an.cats[c]=!S.an.cats[c]; save(); }
+function setR(id,v){ S.an.rates[id]=+v||0; rebuild(); save(); }
+function setV(id,v){ S.an.vols[id]=+v||0; rebuild(); save(); }
+function applyRate(r){ S.an.rate=Math.round(r*100)/100; $('[data-k="rate"]').value=S.an.rate; save(); }
+function useBal(){ const d=calc(); if(d.inv>0){ S.an.max=Math.floor(d.inv/1000)*1000; $('[data-k="max"]').value=S.an.max; save(); } }
+function addETF(){
+  const id=$('#cId').value.trim(), nm=$('#cNm').value.trim();
+  if(!id||!nm){ alert('請填代號與名稱'); return; }
+  if(E(id)){ alert('代號已存在'); return; }
+  S.an.custom.push({id,nm,cat:$('#cCat').value,reg:$('#cReg').value,r:+$('#cR').value||0,v:+$('#cV').value||15});
+  ['#cId','#cNm','#cR','#cV'].forEach(s=>$(s).value='');
+  rebuild(); draw();
+}
+function delETF(id){ S.an.custom=S.an.custom.filter(e=>e.id!==id); rebuild(); draw(); }
+
+function monthsNeeded(goal,pv,pmt,annual){
+  if(goal<=pv) return 0;
+  if(pmt<=0) return Infinity;
+  const i=Math.pow(1+annual/100,1/12)-1;
+  if(Math.abs(i)<1e-12) return (goal-pv)/pmt;
+  const num=goal*i+pmt, den=pv*i+pmt;
+  if(den<=0||num/den<=0) return Infinity;
+  return Math.log(num/den)/Math.log(1+i);
+}
+function span(m){
+  if(!isFinite(m)||m>1200) return {y:'—',mo:'—',bad:true};
+  return {y:(m/12).toFixed(1), mo:Math.ceil(m), bad:false};
+}
+const mixR=mix=>mix.reduce((a,[e,w])=>a+e.r*w/100,0);
+const mixV=mix=>mix.reduce((a,[e,w])=>a+e.v*w/100,0);
+const mixStock=mix=>mix.reduce((a,[e,w])=>a+(e.role==='def'?0:w),0);
+const mixName=mix=>mix.map(([e,w])=>`${e.id} ${w}%`).join(' ／ ');
+const mixFull=mix=>mix.map(([e,w])=>`${e.id} ${e.nm} ${w}%`).join('　');
+function riskLabel(v){ return v>=25?'高波動':v>=18?'中高波動':v>=12?'中等波動':v>=6?'偏保守':'極保守'; }
 
 function draw(){
   ['extras','others'].forEach(k=>{
@@ -142,6 +307,22 @@ function draw(){
   $('#emCur').value=S.emCur||'';
   $('#pEm').value=S.pEm; $('#pFree').value=S.pFree;
   document.querySelectorAll('.fx').forEach(el=>el.value=S.fixed[el.dataset.k]||'');
+  document.querySelectorAll('.an').forEach(el=>{
+    const k=el.dataset.k, v=S.an[k];
+    el.value = (k==='goal'||k==='pv') ? (v||'') : v;
+  });
+  $('#cats').innerHTML = Object.entries(CATS).map(([k,c])=>
+    `<div class="chip ${S.an.cats[k]?'on':''}" onclick="togCat('${k}')">${c.n}</div>`).join('');
+  if(!$('#cCat').options.length)
+    $('#cCat').innerHTML = Object.entries(CATS).map(([k,c])=>`<option value="${k}">${c.n}</option>`).join('');
+  $('#rates').innerHTML = ETF.map(e=>{
+    const custom = (S.an.custom||[]).some(c=>c.id===e.id);
+    return `<div class="rt">
+      <div class="n">${e.id} ${e.nm}<br><i>${CATS[e.cat].n}・${e.reg==='tw'?'台灣':'海外'}</i></div>
+      <input type="number" step="0.1" value="${e.r}" oninput="setR('${e.id}',this.value)">
+      <input type="number" step="0.1" value="${e.v}" oninput="setV('${e.id}',this.value)">
+      ${custom?`<button class="del" onclick="delETF('${e.id}')">✕</button>`:'<div style="flex:0 0 40px"></div>'}
+    </div>`;}).join('');
   calc();
 }
 
@@ -186,7 +367,83 @@ function calc(){
   $('#emEta').textContent = gap>0 ? (em>0 ? `以每月 ${N(em)} 計算，約 ${Math.ceil(gap/em)} 個月補滿。` : '目前無金額投入預備金。') : '';
   $('#note').textContent = note;
 
-  return {inc,exp,bal,tgt,gap,em,free,inv,manual};
+  return {inc,exp,bal,tgt,gap,em,free,inv,manual,grid:drawGrid(),pf:drawPF()};
+}
+
+function drawGrid(){
+  const a=S.an, step=a.step>0?a.step:5000;
+  if(a.goal<=0){ $('#grid').innerHTML='<div class="hint">請先輸入目標總金額。</div>'; return []; }
+  if(a.goal<=a.pv){ $('#grid').innerHTML='<div class="hint" style="color:var(--good)">已有本金已達標。</div>'; return []; }
+  const lo=Math.max(0,a.min), hi=Math.max(lo,a.max), rows=[];
+  for(let v=lo,c=0; v<=hi && c<40; v+=step,c++){
+    if(v<=0) continue;
+    const m=monthsNeeded(a.goal,a.pv,v,a.rate), s=span(m);
+    const total = s.bad ? 0 : a.pv + v*Math.ceil(m);
+    rows.push({pmt:v,m,s,total,profit:s.bad?0:a.goal-total});
+  }
+  $('#grid').innerHTML = `<table class="g">
+    <tr><th>每月存</th><th>年</th><th>月數</th><th>總投入</th><th>複利獲利</th></tr>
+    ${rows.map(r=>`<tr>
+      <td>${N(r.pmt)}</td>
+      <td style="color:${r.s.bad?'var(--bad)':'var(--good)'}">${r.s.y}</td>
+      <td>${r.s.mo}</td>
+      <td>${r.s.bad?'—':N(r.total)}</td>
+      <td style="color:var(--acc)">${r.s.bad?'—':N(r.profit)}</td></tr>`).join('')}
+  </table>`;
+  return rows;
+}
+
+function genMixes(){
+  const a=S.an;
+  const uni = ETF.filter(e=>S.an.cats[e.cat] && (a.reg==='all' || (a.reg==='tw'?e.reg==='tw':e.reg!=='tw')));
+  const core=uni.filter(e=>e.role==='core'), sat=uni.filter(e=>e.role==='sat'), def=uni.filter(e=>e.role==='def');
+  const out=[];
+  core.forEach(c=>{
+    out.push([[c,100]]);
+    def.forEach(d=>{ out.push([[c,80],[d,20]]); out.push([[c,60],[d,40]]); });
+    sat.forEach(s=>{
+      out.push([[c,70],[s,30]]);
+      def.forEach(d=>out.push([[c,40],[s,30],[d,30]]));
+    });
+  });
+  if(!core.length){
+    sat.forEach(s=>{ out.push([[s,100]]); def.forEach(d=>out.push([[s,70],[d,30]])); });
+    if(!sat.length) def.forEach(d=>out.push([[d,100]]));
+  }
+  return {out,uni};
+}
+
+function drawPF(){
+  const a=S.an;
+  ['tw','gl','all'].forEach(r=>$('#r'+r).className = a.reg===r?'on':'');
+  const {out,uni}=genMixes();
+  $('#uni').textContent = `納入 ${uni.length} 檔標的，自動生成 ${out.length} 組配置。`;
+  if(a.goal<=0 || a.pmt<=0){ $('#pflist').innerHTML='<div class="hint">請先填目標總金額與比較月存。</div>'; $('#rec').textContent=''; return null; }
+  if(!out.length){ $('#pflist').innerHTML='<div class="hint" style="color:var(--warn)">目前篩選條件下沒有標的，請多勾一些類別。</div>'; $('#rec').textContent=''; return null; }
+
+  const rows = out.map(mix=>{
+    const r=mixR(mix), m=monthsNeeded(a.goal,a.pv,a.pmt,r), s=span(m);
+    return {mix,r,v:mixV(mix),st:mixStock(mix),m,s,ok:isFinite(m)&&m/12<=a.years};
+  });
+  const feasible = rows.filter(x=>x.ok).sort((x,y)=>x.v-y.v);
+  const show = feasible.length ? feasible.slice(0,12)
+                              : rows.filter(x=>isFinite(x.m)).sort((x,y)=>x.m-y.m).slice(0,12);
+  const best = show[0];
+
+  $('#pflist').innerHTML = show.map((x,i)=>`
+    <div class="pf ${i===0?'best':''}">
+      <div class="t"><b>${mixName(x.mix)}${i===0?'<span class="tag">建議</span>':''}</b>
+        <button onclick="applyRate(${x.r})">套用 ${x.r.toFixed(1)}%</button></div>
+      <div class="d">${mixFull(x.mix)}<br>
+        股 ${x.st}% / 債 ${100-x.st}%・波動約 ${x.v.toFixed(0)}%（${riskLabel(x.v)}）・
+        <span style="color:${x.ok?'var(--good)':'var(--warn)'}">約 ${x.s.y} 年達標</span></div>
+    </div>`).join('');
+
+  $('#rec').textContent = !best ? '目前設定無法在合理年限內達標，請提高月存或下修目標。'
+    : feasible.length ? `建議上方第一組：在 ${a.years} 年內能達標的 ${feasible.length} 組配置中，估計波動最低（約 ${best.v.toFixed(0)}%）。同樣達得到目標，就沒必要多扛風險。`
+    : `沒有配置能在 ${a.years} 年內達標，以下依最快排序。與其去追更高報酬的標的，提高月存或延長年限比較實際。`;
+
+  return {name:mixName(best.mix),full:mixFull(best.mix),rate:best.r,vol:best.v,years:best.s.y,stock:best.st};
 }
 
 function save(){
@@ -196,15 +453,28 @@ function save(){
   S.pEm = +$('#pEm').value||0;
   S.pFree = +$('#pFree').value||0;
   document.querySelectorAll('.fx').forEach(el=>S.fixed[el.dataset.k]=+el.value||0);
+  document.querySelectorAll('.an').forEach(el=>S.an[el.dataset.k]=+el.value||0);
   try{localStorage.setItem('assetEngine',JSON.stringify(S));}catch(e){}
   calc();
 }
 document.addEventListener('input',save);
 
 function toPDF(){
-  const d=calc(), today=new Date().toLocaleDateString('zh-TW');
-  const tr=(a,b,c='')=>`<tr class="${c}"><td>${a||'—'}</td><td>${b}</td></tr>`;
+  const d=calc(), a=S.an, today=new Date().toLocaleDateString('zh-TW');
+  const tr=(x,y,c='')=>`<tr class="${c}"><td>${x||'—'}</td><td>${y}</td></tr>`;
   const tgtLabel = d.manual ? '自訂目標' : `目標 ${S.months} 個月`;
+  const gridTable = d.grid.length ? `
+    <table><tr><th colspan="2">年金試算（目標 ${N(a.goal)}／本金 ${N(a.pv)}／年化 ${a.rate}%）</th></tr>
+      ${d.grid.map(r=>tr(`每月 ${N(r.pmt)}`, r.s.bad?'超過 100 年':`${r.s.y} 年（${r.s.mo} 個月）　總投入 ${N(r.total)}`)).join('')}
+    </table>` : '';
+  const pfTable = d.pf ? `
+    <table><tr><th colspan="2">建議 ETF 組合</th></tr>
+      ${tr('配置',d.pf.full,'t')}
+      ${tr('預估年化',d.pf.rate.toFixed(1)+'%')}
+      ${tr('估計波動',d.pf.vol.toFixed(0)+'%')}
+      ${tr('股債比',`股 ${d.pf.stock}% / 債 ${100-d.pf.stock}%`)}
+      ${tr(`以月存 ${N(a.pmt)} 計`,`約 ${d.pf.years} 年達標`)}
+    </table><p style="font-size:9pt">年化與波動為歷史概略參考值，非保證報酬。</p>` : '';
   $('#report').innerHTML=`
     <h1>個人資產管理報表</h1>
     <p>製表日期：${today}</p>
@@ -221,11 +491,12 @@ function toPDF(){
       ${tr('餘額',N(d.bal),'t')}
       ${tr(`緊急預備金（${tgtLabel} ${N(d.tgt)}，已存 ${N(S.emCur)}，尚缺 ${N(d.gap)}）`,N(d.em))}
       ${tr('無負擔花費',N(d.free))}
-      ${tr('投資資金',N(d.inv))}</table>`;
+      ${tr('投資資金',N(d.inv))}</table>
+    ${gridTable}${pfTable}`;
   window.print();
 }
 
-draw();
+rebuild(); draw();
 </script>
 </body>
 </html>
