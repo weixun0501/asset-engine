@@ -41,8 +41,9 @@ table.g th,table.g td{padding:7px 3px;border-bottom:1px solid var(--line);text-a
 table.g th:first-child,table.g td:first-child{text-align:left}
 table.g th{color:var(--sub);font-weight:400;font-size:12px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
-.chip{font-size:12px;padding:6px 10px;border-radius:20px;border:1px solid var(--line);background:#11141a;color:var(--sub);cursor:pointer}
-.chip.on{background:var(--acc);color:#06101f;border-color:var(--acc);font-weight:700}
+.chip{font-size:12px;padding:6px 10px;border-radius:20px;border:1px solid var(--line);
+      background:#11141a;color:#5a6472;cursor:pointer;opacity:.55;user-select:none}
+.chip.on{background:var(--acc);color:#06101f;border-color:var(--acc);font-weight:700;opacity:1}
 .pf{border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:8px}
 .pf.best{border-color:var(--good);background:#16241d}
 .pf .t{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;gap:8px}
@@ -245,7 +246,10 @@ let S={salary:0,extras:[],fixed:{food:0,cloth:0,rent:0,fuel:0},
 try{const v=localStorage.getItem('assetEngine'); if(v)S=Object.assign(S,JSON.parse(v));}catch(e){}
 S.an=Object.assign({goal:0,pv:0,rate:8,min:10000,max:50000,step:5000,years:10,pmt:20000,
                     reg:'all',rates:{},vols:{},custom:[],cats:null},S.an||{});
-if(!S.an.cats){ S.an.cats={}; Object.keys(CATS).forEach(k=>S.an.cats[k]=true); }
+if(!S.an.cats || typeof S.an.cats!=='object' || !Object.keys(S.an.cats).length){
+  S.an.cats={}; Object.keys(CATS).forEach(k=>S.an.cats[k]=true);
+}
+Object.keys(CATS).forEach(k=>{ S.an.cats[k] = S.an.cats[k]===true; });
 
 function rebuild(){
   ETF = BASE.concat(S.an.custom||[]).map(e=>Object.assign({},e,{
@@ -254,12 +258,17 @@ function rebuild(){
     role: CATS[e.cat].role
   }));
 }
+function store(){ try{localStorage.setItem('assetEngine',JSON.stringify(S));}catch(e){} }
 
 function addRow(key){ S[key].push({name:'',amount:0}); draw(); }
 function delRow(key,i){ S[key].splice(i,1); draw(); }
 function setM(m){ S.months=m; save(); }
 function setReg(r){ S.an.reg=r; save(); }
-function togCat(c){ S.an.cats[c]=!S.an.cats[c]; save(); }
+function togCat(c){
+  S.an.cats = S.an.cats || {};
+  S.an.cats[c] = !(S.an.cats[c]===true);
+  store(); draw();
+}
 function setR(id,v){ S.an.rates[id]=+v||0; rebuild(); save(); }
 function setV(id,v){ S.an.vols[id]=+v||0; rebuild(); save(); }
 function applyRate(r){ S.an.rate=Math.round(r*100)/100; $('[data-k="rate"]').value=S.an.rate; save(); }
@@ -315,7 +324,7 @@ function draw(){
     el.value = (k==='goal'||k==='pv') ? (v||'') : v;
   });
   $('#cats').innerHTML = Object.entries(CATS).map(([k,c])=>
-    `<div class="chip ${S.an.cats[k]?'on':''}" onclick="togCat('${k}')">${c.n}</div>`).join('');
+    `<div class="chip ${S.an.cats[k]===true?'on':''}" onclick="togCat('${k}')">${c.n}</div>`).join('');
   if(!$('#cCat').options.length)
     $('#cCat').innerHTML = Object.entries(CATS).map(([k,c])=>`<option value="${k}">${c.n}</option>`).join('');
   $('#rates').innerHTML = ETF.map(e=>{
@@ -398,7 +407,7 @@ function drawGrid(){
 
 function genMixes(){
   const a=S.an;
-  const uni = ETF.filter(e=>S.an.cats[e.cat] && (a.reg==='all' || (a.reg==='tw'?e.reg==='tw':e.reg!=='tw')));
+  const uni = ETF.filter(e=>S.an.cats[e.cat]===true && (a.reg==='all' || (a.reg==='tw'?e.reg==='tw':e.reg!=='tw')));
   const core=uni.filter(e=>e.role==='core'), sat=uni.filter(e=>e.role==='sat'), def=uni.filter(e=>e.role==='def');
   const out=[];
   core.forEach(c=>{
@@ -472,7 +481,7 @@ function save(){
   S.pFree = +$('#pFree').value||0;
   document.querySelectorAll('.fx').forEach(el=>S.fixed[el.dataset.k]=+el.value||0);
   document.querySelectorAll('.an').forEach(el=>S.an[el.dataset.k]=+el.value||0);
-  try{localStorage.setItem('assetEngine',JSON.stringify(S));}catch(e){}
+  store();
   calc();
 }
 document.addEventListener('input',save);
