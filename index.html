@@ -61,10 +61,10 @@ summary{font-size:13px;color:var(--acc);cursor:pointer;padding:6px 0}
   body>*{display:none!important}
   #report{display:block!important;color:#000;font-size:12pt}
   #report h1{font-size:18pt;margin-bottom:2mm}
-  #report table{width:100%;border-collapse:collapse;margin-bottom:6mm;
-                page-break-inside:avoid;break-inside:avoid}
+  #report table{width:100%;border-collapse:collapse;margin-bottom:6mm}
+  #report .sec{page-break-inside:avoid;break-inside:avoid;display:block}
+  #report .sec.pb{page-break-before:always;break-before:page}
   #report tr{page-break-inside:avoid;break-inside:avoid}
-  #report table.pb{page-break-before:always;break-before:page}
   #report th,#report td{border:1px solid #999;padding:5px 8px;text-align:left}
   #report td:last-child{text-align:right}
   #report th{background:#eee}
@@ -481,35 +481,38 @@ function toPDF(){
   const d=calc(), a=S.an, today=new Date().toLocaleDateString('zh-TW');
   const tr=(x,y,c='')=>`<tr class="${c}"><td>${x||'—'}</td><td>${y}</td></tr>`;
   const tgtLabel = d.manual ? '自訂目標' : `目標 ${S.months} 個月`;
+
   const gridTable = d.grid.length ? `
-    <table class="pb"><tr><th colspan="2">年金試算（目標 ${N(a.goal)}／本金 ${N(a.pv)}／年化 ${a.rate}%）</th></tr>
+    <div class="sec pb"><table><tr><th colspan="2">年金試算（目標 ${N(a.goal)}／本金 ${N(a.pv)}／年化 ${a.rate}%）</th></tr>
       ${d.grid.map(r=>tr(`每月 ${N(r.pmt)}`, r.s.bad?'超過 100 年':`${r.s.y} 年（${r.s.mo} 個月）　總投入 ${N(r.total)}`)).join('')}
-    </table>` : '';
+    </table></div>` : '';
+
   const pfTable = d.pf ? `
-    <table><tr><th colspan="2">建議 ETF 組合</th></tr>
+    <div class="sec"><table><tr><th colspan="2">建議 ETF 組合</th></tr>
       ${tr('配置',d.pf.full,'t')}
       ${tr('預估年化',d.pf.rate.toFixed(1)+'%')}
       ${tr('估計波動',d.pf.vol.toFixed(0)+'%')}
       ${tr('股債比',`股 ${d.pf.stock}% / 債 ${100-d.pf.stock}%`)}
       ${tr(`以月存 ${N(a.pmt)} 計`,`約 ${d.pf.years} 年達標`)}
-    </table><p style="font-size:9pt">年化與波動為歷史概略參考值，非保證報酬。</p>` : '';
+    </table><p style="font-size:9pt">年化與波動為歷史概略參考值，非保證報酬。</p></div>` : '';
+
   $('#report').innerHTML=`
     <h1>個人資產管理報表</h1>
     <p>製表日期：${today}</p>
-    <table><tr><th colspan="2">收入</th></tr>
+    <div class="sec"><table><tr><th colspan="2">收入</th></tr>
       ${tr('薪資',N(S.salary))}
       ${S.extras.map(r=>tr(r.name,N(r.amount))).join('')}
-      ${tr('總收入',N(d.inc),'t')}</table>
-    <table><tr><th colspan="2">支出</th></tr>
+      ${tr('總收入',N(d.inc),'t')}</table></div>
+    <div class="sec"><table><tr><th colspan="2">支出</th></tr>
       ${tr('食 餐食費',N(S.fixed.food))}${tr('衣 治裝',N(S.fixed.cloth))}
       ${tr('住 房租',N(S.fixed.rent))}${tr('行 油錢',N(S.fixed.fuel))}
       ${S.others.map(r=>tr(r.name,N(r.amount))).join('')}
-      ${tr('總支出',N(d.exp),'t')}</table>
-    <table><tr><th colspan="2">餘額分配</th></tr>
+      ${tr('總支出',N(d.exp),'t')}</table></div>
+    <div class="sec"><table><tr><th colspan="2">餘額分配</th></tr>
       ${tr('餘額',N(d.bal),'t')}
       ${tr(`緊急預備金（${tgtLabel} ${N(d.tgt)}，已存 ${N(S.emCur)}，尚缺 ${N(d.gap)}）`,N(d.em))}
       ${tr('無負擔花費',N(d.free))}
-      ${tr('投資資金',N(d.inv))}</table>
+      ${tr('投資資金',N(d.inv))}</table></div>
     ${gridTable}${pfTable}`;
   window.print();
 }
