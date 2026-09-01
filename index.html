@@ -61,7 +61,10 @@ summary{font-size:13px;color:var(--acc);cursor:pointer;padding:6px 0}
   body>*{display:none!important}
   #report{display:block!important;color:#000;font-size:12pt}
   #report h1{font-size:18pt;margin-bottom:2mm}
-  #report table{width:100%;border-collapse:collapse;margin-bottom:6mm}
+  #report table{width:100%;border-collapse:collapse;margin-bottom:6mm;
+                page-break-inside:avoid;break-inside:avoid}
+  #report tr{page-break-inside:avoid;break-inside:avoid}
+  #report table.pb{page-break-before:always;break-before:page}
   #report th,#report td{border:1px solid #999;padding:5px 8px;text-align:left}
   #report td:last-child{text-align:right}
   #report th{background:#eee}
@@ -418,16 +421,29 @@ function drawPF(){
   ['tw','gl','all'].forEach(r=>$('#r'+r).className = a.reg===r?'on':'');
   const {out,uni}=genMixes();
   $('#uni').textContent = `納入 ${uni.length} 檔標的，自動生成 ${out.length} 組配置。`;
-  if(a.goal<=0 || a.pmt<=0){ $('#pflist').innerHTML='<div class="hint">請先填目標總金額與比較月存。</div>'; $('#rec').textContent=''; return null; }
-  if(!out.length){ $('#pflist').innerHTML='<div class="hint" style="color:var(--warn)">目前篩選條件下沒有標的，請多勾一些類別。</div>'; $('#rec').textContent=''; return null; }
+  if(!out.length){
+    $('#pflist').innerHTML='<div class="hint" style="color:var(--warn)">目前篩選條件下沒有標的，請多勾一些類別。</div>';
+    $('#rec').textContent=''; return null;
+  }
 
+  const hasGoal = a.goal>0 && a.pmt>0;
   const rows = out.map(mix=>{
-    const r=mixR(mix), m=monthsNeeded(a.goal,a.pv,a.pmt,r), s=span(m);
-    return {mix,r,v:mixV(mix),st:mixStock(mix),m,s,ok:isFinite(m)&&m/12<=a.years};
+    const r=mixR(mix), v=mixV(mix);
+    const m = hasGoal ? monthsNeeded(a.goal,a.pv,a.pmt,r) : NaN;
+    const s = hasGoal ? span(m) : {y:'—',mo:'—',bad:false};
+    return {mix,r,v,st:mixStock(mix),m,s,
+            eff: v>0 ? r/v : 0,
+            ok: hasGoal && isFinite(m) && m/12<=a.years};
   });
-  const feasible = rows.filter(x=>x.ok).sort((x,y)=>x.v-y.v);
-  const show = feasible.length ? feasible.slice(0,12)
-                              : rows.filter(x=>isFinite(x.m)).sort((x,y)=>x.m-y.m).slice(0,12);
+
+  let show, mode;
+  if(hasGoal){
+    const feas = rows.filter(x=>x.ok).sort((x,y)=>x.v-y.v);
+    if(feas.length){ show=feas.slice(0,12); mode='feas'; }
+    else { show=rows.filter(x=>isFinite(x.m)).sort((x,y)=>x.m-y.m).slice(0,12); mode='fast'; }
+  }else{
+    show = rows.slice().sort((x,y)=>y.eff-x.eff).slice(0,12); mode='eff';
+  }
   const best = show[0];
 
   $('#pflist').innerHTML = show.map((x,i)=>`
@@ -435,15 +451,17 @@ function drawPF(){
       <div class="t"><b>${mixName(x.mix)}${i===0?'<span class="tag">建議</span>':''}</b>
         <button onclick="applyRate(${x.r})">套用 ${x.r.toFixed(1)}%</button></div>
       <div class="d">${mixFull(x.mix)}<br>
-        股 ${x.st}% / 債 ${100-x.st}%・波動約 ${x.v.toFixed(0)}%（${riskLabel(x.v)}）・
-        <span style="color:${x.ok?'var(--good)':'var(--warn)'}">約 ${x.s.y} 年達標</span></div>
+        年化 ${x.r.toFixed(1)}%・波動約 ${x.v.toFixed(0)}%（${riskLabel(x.v)}）・效率比 ${x.eff.toFixed(2)}<br>
+        股 ${x.st}% / 債 ${100-x.st}%${hasGoal?`・<span style="color:${x.ok?'var(--good)':'var(--warn)'}">約 ${x.s.y} 年達標</span>`:''}</div>
     </div>`).join('');
 
-  $('#rec').textContent = !best ? '目前設定無法在合理年限內達標，請提高月存或下修目標。'
-    : feasible.length ? `建議上方第一組：在 ${a.years} 年內能達標的 ${feasible.length} 組配置中，估計波動最低（約 ${best.v.toFixed(0)}%）。同樣達得到目標，就沒必要多扛風險。`
-    : `沒有配置能在 ${a.years} 年內達標，以下依最快排序。與其去追更高報酬的標的，提高月存或延長年限比較實際。`;
+  $('#rec').textContent =
+    mode==='eff'  ? `尚未填「目標總金額」，目前依效率比（年化 ÷ 波動）排序，數字越高代表每承擔一單位波動換到的報酬越多。填入目標金額後會改成「能達標且波動最低」的排法。`
+  : mode==='feas' ? `建議上方第一組：在 ${a.years} 年內能達標的 ${rows.filter(x=>x.ok).length} 組配置中，估計波動最低（約 ${best.v.toFixed(0)}%）。同樣達得到目標，就沒必要多扛風險。`
+  :                 `沒有配置能在 ${a.years} 年內達標，以下依最快排序。與其去追更高報酬的標的，提高月存或延長年限比較實際。`;
 
-  return {name:mixName(best.mix),full:mixFull(best.mix),rate:best.r,vol:best.v,years:best.s.y,stock:best.st};
+  return {name:mixName(best.mix),full:mixFull(best.mix),rate:best.r,vol:best.v,
+          years:best.s.y,stock:best.st};
 }
 
 function save(){
@@ -464,7 +482,7 @@ function toPDF(){
   const tr=(x,y,c='')=>`<tr class="${c}"><td>${x||'—'}</td><td>${y}</td></tr>`;
   const tgtLabel = d.manual ? '自訂目標' : `目標 ${S.months} 個月`;
   const gridTable = d.grid.length ? `
-    <table><tr><th colspan="2">年金試算（目標 ${N(a.goal)}／本金 ${N(a.pv)}／年化 ${a.rate}%）</th></tr>
+    <table class="pb"><tr><th colspan="2">年金試算（目標 ${N(a.goal)}／本金 ${N(a.pv)}／年化 ${a.rate}%）</th></tr>
       ${d.grid.map(r=>tr(`每月 ${N(r.pmt)}`, r.s.bad?'超過 100 年':`${r.s.y} 年（${r.s.mo} 個月）　總投入 ${N(r.total)}`)).join('')}
     </table>` : '';
   const pfTable = d.pf ? `
